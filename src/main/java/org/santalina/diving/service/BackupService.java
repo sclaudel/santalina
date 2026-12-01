@@ -1,8 +1,5 @@
 package org.santalina.diving.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -12,6 +9,7 @@ import org.santalina.diving.config.DivingConfig;
 import org.santalina.diving.domain.*;
 import org.santalina.diving.dto.BackupDto.*;
 import org.santalina.diving.security.NameUtil;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -858,9 +856,6 @@ public class BackupService {
     }
 
     private static ObjectMapper buildMapper() {
-        ObjectMapper m = new ObjectMapper();
-        m.registerModule(new JavaTimeModule());
-        m.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        return m;
+        return new ObjectMapper();
     }
 }

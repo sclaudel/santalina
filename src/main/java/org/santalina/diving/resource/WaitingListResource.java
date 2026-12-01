@@ -12,7 +12,6 @@ import org.santalina.diving.dto.WaitingListDto.WaitingListResponse;
 import org.santalina.diving.mail.WaitingListMailer;
 import org.santalina.diving.service.ConfigService;
 import org.santalina.diving.service.DelayedNotificationService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -26,6 +25,7 @@ import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
 import org.santalina.diving.security.NameUtil;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
