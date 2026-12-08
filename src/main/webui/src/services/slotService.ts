@@ -1,5 +1,5 @@
 import api from './api';
-import type { DiveSlot, SlotRequest, BatchSlotResponse } from '../types';
+import type { CreatorContact, DiveSlot, SlotRequest, BatchSlotResponse } from '../types';
 
 export interface SlotInfoUpdate {
   title?: string;
@@ -29,6 +29,11 @@ export const slotService = {
 
   async getById(id: number): Promise<DiveSlot> {
     const res = await api.get<DiveSlot>(`/slots/${id}`);
+    return res.data;
+  },
+
+  async getCreatorContact(id: number): Promise<CreatorContact> {
+    const res = await api.get<CreatorContact>(`/slots/${id}/creator-contact`);
     return res.data;
   },
 

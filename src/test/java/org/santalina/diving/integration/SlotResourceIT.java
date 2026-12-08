@@ -10,6 +10,9 @@ import org.santalina.diving.domain.DiveSlot;
 import org.santalina.diving.domain.User;
 import org.santalina.diving.domain.UserRole;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 
@@ -33,6 +36,40 @@ class SlotResourceIT {
         dp.roles        = java.util.Set.of(UserRole.DIVE_DIRECTOR);
         dp.persist();
         return dp.id;
+    }
+
+    @Transactional
+    long createSlotWithCreator(String email, String phone) {
+        User creator = new User();
+        creator.email        = email;
+        creator.firstName    = "Createur";
+        creator.lastName     = "TEST";
+        creator.passwordHash = "x";
+        creator.phone        = phone;
+        creator.activated    = true;
+        creator.role         = UserRole.DIVE_DIRECTOR;
+        creator.roles        = java.util.Set.of(UserRole.DIVE_DIRECTOR);
+        creator.persist();
+
+        DiveSlot slot = new DiveSlot();
+        slot.slotDate   = LocalDate.of(2099, 6, 15);
+        slot.startTime  = LocalTime.of(9, 0);
+        slot.endTime    = LocalTime.of(12, 0);
+        slot.diverCount = 5;
+        slot.createdBy  = creator;
+        slot.persist();
+        return slot.id;
+    }
+
+    @Transactional
+    long createSlotWithoutCreator() {
+        DiveSlot slot = new DiveSlot();
+        slot.slotDate   = LocalDate.of(2099, 6, 15);
+        slot.startTime  = LocalTime.of(9, 0);
+        slot.endTime    = LocalTime.of(12, 0);
+        slot.diverCount = 5;
+        slot.persist();
+        return slot.id;
     }
 
     @Transactional
@@ -137,6 +174,126 @@ class SlotResourceIT {
                 .when().get("/api/slots/99999")
                 .then()
                 .statusCode(404);
+    }
+
+    @Test
+    @TestSecurity(user = "creator_contact@test.com", roles = {"DIVE_DIRECTOR"})
+    void getCreatorContact_shouldReturnProfileEmailAndPhone_forDiveDirector() {
+        long slotId = createSlotWithCreator("creator_contact@test.com", "0612345678");
+        try {
+            given()
+                    .when().get("/api/slots/" + slotId + "/creator-contact")
+                    .then()
+                    .statusCode(200)
+                    .body("email", equalTo("creator_contact@test.com"))
+                    .body("phone", equalTo("0612345678"));
+        } finally {
+            cleanupSlot(slotId);
+            cleanupUser("creator_contact@test.com");
+        }
+    }
+
+    @Test
+    @TestSecurity(user = "admin_contact@test.com", roles = {"ADMIN"})
+    void getCreatorContact_shouldReturnProfileEmailAndPhone_forAdmin() {
+        long slotId = createSlotWithCreator("creator_admin_contact@test.com", "0612345678");
+        try {
+            given()
+                    .when().get("/api/slots/" + slotId + "/creator-contact")
+                    .then()
+                    .statusCode(200)
+                    .body("email", equalTo("creator_admin_contact@test.com"))
+                    .body("phone", equalTo("0612345678"));
+        } finally {
+            cleanupSlot(slotId);
+            cleanupUser("creator_admin_contact@test.com");
+        }
+    }
+
+    @Test
+    @TestSecurity(user = "viewer_contact@test.com", roles = {"DIVE_DIRECTOR"})
+    void getCreatorContact_shouldLeavePhoneNull_whenNotInProfile() {
+        long slotId = createSlotWithCreator("creator_no_phone@test.com", null);
+        try {
+            given()
+                    .when().get("/api/slots/" + slotId + "/creator-contact")
+                    .then()
+                    .statusCode(200)
+                    .body("email", equalTo("creator_no_phone@test.com"))
+                    .body("phone", nullValue());
+        } finally {
+            cleanupSlot(slotId);
+            cleanupUser("creator_no_phone@test.com");
+        }
+    }
+
+    @Test
+    @TestSecurity(user = "viewer_blank_phone@test.com", roles = {"DIVE_DIRECTOR"})
+    void getCreatorContact_shouldLeavePhoneNull_whenProfilePhoneIsBlank() {
+        long slotId = createSlotWithCreator("creator_blank_phone@test.com", " ");
+        try {
+            given()
+                    .when().get("/api/slots/" + slotId + "/creator-contact")
+                    .then()
+                    .statusCode(200)
+                    .body("email", equalTo("creator_blank_phone@test.com"))
+                    .body("phone", nullValue());
+        } finally {
+            cleanupSlot(slotId);
+            cleanupUser("creator_blank_phone@test.com");
+        }
+    }
+
+    @Test
+    @TestSecurity(user = "viewer_no_creator_contact@test.com", roles = {"DIVE_DIRECTOR"})
+    void getCreatorContact_shouldReturnNullContacts_whenCreatorIsMissing() {
+        long slotId = createSlotWithoutCreator();
+        try {
+            given()
+                    .when().get("/api/slots/" + slotId + "/creator-contact")
+                    .then()
+                    .statusCode(200)
+                    .body("email", nullValue())
+                    .body("phone", nullValue());
+        } finally {
+            cleanupSlot(slotId);
+        }
+    }
+
+    @Test
+    void getCreatorContact_shouldNotExposeContactsPublicly() {
+        long slotId = createSlotWithCreator("creator_public@test.com", "0612345678");
+        try {
+            given()
+                    .when().get("/api/slots/" + slotId + "/creator-contact")
+                    .then()
+                    .statusCode(401);
+
+            given()
+                    .when().get("/api/slots/" + slotId)
+                    .then()
+                    .statusCode(200)
+                    .body("$", not(hasKey("creatorEmail")))
+                    .body("$", not(hasKey("creatorPhone")));
+        } finally {
+            cleanupSlot(slotId);
+            cleanupUser("creator_public@test.com");
+        }
+    }
+
+    @Test
+    @TestSecurity(user = "diver_contact@test.com", roles = {"DIVER"})
+    void getCreatorContact_shouldReturn403_forDiver() {
+        long slotId = createSlotWithCreator("creator_forbidden@test.com", "0612345678");
+        try {
+            given()
+                    .when().get("/api/slots/" + slotId + "/creator-contact")
+                    .then()
+                    .statusCode(403);
+        } finally {
+            cleanupSlot(slotId);
+            cleanupUser("creator_forbidden@test.com");
+        }
     }
 
     /* ── Création de créneau ── */

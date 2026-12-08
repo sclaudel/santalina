@@ -18,6 +18,7 @@ Application de réservation de créneaux de plongée en lac, développée avec *
   - `ADMIN` : configuration, tous les créneaux, gestion des utilisateurs
   - `DIVE_DIRECTOR` : création et suppression de ses propres créneaux, gestion des plongeurs
   - `DIVER` : consultation + inscription libre sur les créneaux ouverts
+- **Coordonnées du créateur** : e-mail et téléphone du profil du créateur visibles dans l'infobulle du créneau uniquement par les utilisateurs connectés ADMIN ou DIVE_DIRECTOR ; les coordonnées non renseignées ne sont pas affichées
 - **Créneaux** : 1h min, 10h max, résolution 15 min, chevauchements affichés côte à côte
 - **Plongeurs** : ajout/modification/suppression sur chaque créneau
 - **Capacité configurable** : max 25 plongeurs simultanés (modifiable par l'admin)
@@ -109,6 +110,7 @@ docker compose up --build
 | `POST` | `/api/auth/change-password` | Authentifié | Changer MDP |
 | `GET` | `/api/slots?date=YYYY-MM-DD` | Public | Créneaux du jour |
 | `GET` | `/api/slots/week?from=YYYY-MM-DD` | Public | Créneaux de la semaine |
+| `GET` | `/api/slots/{id}/creator-contact` | ADMIN, DIVE_DIRECTOR | Coordonnées du créateur du créneau (si renseignées) |
 | `POST` | `/api/slots` | ADMIN, DIVE_DIRECTOR | Créer un créneau |
 | `DELETE` | `/api/slots/{id}` | ADMIN (tout), DIRECTOR (sien) | Supprimer |
 | `GET` | `/api/slots/{id}/divers` | Public | Plongeurs d'un créneau |

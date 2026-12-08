@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import type { AppConfig, DiveSlot, Palanquee, SlotDive, SlotDiver, SlotDiverRequest, UserSearchResult } from '../types';
+import type { AppConfig, CreatorContact, DiveSlot, Palanquee, SlotDive, SlotDiver, SlotDiverRequest, UserSearchResult } from '../types';
 import { slotDiverService } from '../services/slotDiverService';
 import { slotService } from '../services/slotService';
 import { slotDiveService } from '../services/slotDiveService';
@@ -102,13 +102,16 @@ export function SlotBlock({
   slot, height, onDelete, onRefresh, onOpenPalanquees,
   canEdit, currentUserId, currentUserRole, maxDivers = 25, config, initialOpen = false,
 }: Props) {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, isAuthenticated, hasRole } = useAuth();
   const [showTooltip, setShowTooltip]         = useState(false);
   const [showDiverForm, setShowDiverForm]     = useState(false);
   const [tooltipStyle, setTooltipStyle]       = useState<React.CSSProperties>({});
   const [showHoverTooltip, setShowHoverTooltip] = useState(false);
   const [hoverTooltipStyle, setHoverTooltipStyle] = useState<React.CSSProperties>({});
   const [divers, setDivers]               = useState<SlotDiver[]>(slot.divers ?? []);
+  const [creatorContact, setCreatorContact] = useState<CreatorContact | null>(null);
+  const [creatorContactLoading, setCreatorContactLoading] = useState(false);
+  const [creatorContactError, setCreatorContactError] = useState(false);
   const [form, setForm]                   = useState<SlotDiverRequest>(EMPTY_FORM);
   const [saving, setSaving]               = useState(false);
   const [error, setError]                 = useState('');
@@ -200,6 +203,20 @@ export function SlotBlock({
       divers.some(d => d.isDirector && d.userId === currentUserId)
     ))
   );
+  const canViewCreatorContact = isAuthenticated && (hasRole('ADMIN') || hasRole('DIVE_DIRECTOR'));
+
+  const loadCreatorContact = useCallback(async () => {
+    if (!canViewCreatorContact || slot.createdById == null) return;
+    setCreatorContactLoading(true);
+    setCreatorContactError(false);
+    try {
+      setCreatorContact(await slotService.getCreatorContact(slot.id));
+    } catch {
+      setCreatorContactError(true);
+    } finally {
+      setCreatorContactLoading(false);
+    }
+  }, [canViewCreatorContact, slot.createdById, slot.id]);
 
   // Un créneau est passé dès que sa date+heure de fin est atteinte.
   // endTime peut être "HH:mm" ou "HH:mm:ss" — on normalise pour éviter un Invalid Date.
@@ -274,6 +291,7 @@ export function SlotBlock({
       computePos();
       setShowTooltip(true);
       setLoading(true);
+      void loadCreatorContact();
       const isCanRegister = currentUserRole === 'DIVER' || (currentUserRole === 'DIVE_DIRECTOR' && !canEditThisSlot);
       if (isCanRegister) setMyWaitingEntry(null);
       Promise.all([
@@ -292,13 +310,14 @@ export function SlotBlock({
     }, 300);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loadCreatorContact]);
 
   const handleMouseEnter = useCallback(() => {
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     computeHoverPos();
     setShowHoverTooltip(true);
-  }, [showTooltip, computeHoverPos]);
+    void loadCreatorContact();
+  }, [showTooltip, computeHoverPos, loadCreatorContact]);
 
   const handleMouseLeave = useCallback(() => {
     setShowHoverTooltip(false);
@@ -316,6 +335,7 @@ export function SlotBlock({
     computePos();
     setShowTooltip(true);
     setLoading(true);
+    void loadCreatorContact();
     const isCanRegister = currentUserRole === 'DIVER' || (currentUserRole === 'DIVE_DIRECTOR' && !canEditThisSlot);
     // Afficher le bouton S'inscrire immédiatement (optimiste), puis corriger si déjà inscrit
     if (isCanRegister) setMyWaitingEntry(null);
@@ -597,6 +617,21 @@ export function SlotBlock({
         <span className="slot-hover-tooltip-title">{currentTitle || 'Créneau de plongée'}</span>
         <span className="slot-hover-tooltip-time">{slot.startTime}–{slot.endTime}</span>
       </div>
+      <div className="slot-tooltip-info">
+        <span>👤 {slot.createdByName}</span>
+      </div>
+      {canViewCreatorContact && (
+        <div className="slot-creator-contact">
+          {creatorContactLoading && <span>Chargement des coordonnées...</span>}
+          {creatorContactError && <span>Impossible de charger les coordonnées du créateur.</span>}
+          {!creatorContactLoading && !creatorContactError && creatorContact?.email && (
+            <a href={`mailto:${creatorContact.email}`}>📧 {creatorContact.email}</a>
+          )}
+          {!creatorContactLoading && !creatorContactError && creatorContact?.phone && (
+            <a href={`tel:${creatorContact.phone}`}>📞 {creatorContact.phone}</a>
+          )}
+        </div>
+      )}
       <div className="slot-hover-tooltip-capacity" style={{ color }}>
         🤿 {usedDivers}/{currentDiverCount} plongeur{usedDivers !== 1 ? 's' : ''}
       </div>
@@ -679,6 +714,18 @@ export function SlotBlock({
         <span>👤 {slot.createdByName}</span>
         <span style={{ color }}>🤿 {usedDivers}/{currentDiverCount}</span>
       </div>
+      {canViewCreatorContact && (
+        <div className="slot-creator-contact">
+          {creatorContactLoading && <span>Chargement des coordonnées...</span>}
+          {creatorContactError && <span>Impossible de charger les coordonnées du créateur.</span>}
+          {!creatorContactLoading && !creatorContactError && creatorContact?.email && (
+            <a href={`mailto:${creatorContact.email}`}>📧 {creatorContact.email}</a>
+          )}
+          {!creatorContactLoading && !creatorContactError && creatorContact?.phone && (
+            <a href={`tel:${creatorContact.phone}`}>📞 {creatorContact.phone}</a>
+          )}
+        </div>
+      )}
 
       {/* Tags type / club */}
       {(currentSlotType || currentClub) && !editingInfo && (

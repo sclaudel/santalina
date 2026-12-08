@@ -64,6 +64,20 @@ public class SlotResource {
         return slotService.getById(id);
     }
 
+    @GET
+    @Path("/{id}/creator-contact")
+    @RolesAllowed({"ADMIN", "DIVE_DIRECTOR"})
+    public CreatorContactResponse getCreatorContact(@PathParam("id") Long id) {
+        org.santalina.diving.domain.DiveSlot slot =
+                org.santalina.diving.domain.DiveSlot.findById(id);
+        if (slot == null) throw new NotFoundException("Créneau non trouvé");
+        User creator = slot.createdBy;
+        return new CreatorContactResponse(
+                creator != null && creator.email != null && !creator.email.isBlank() ? creator.email : null,
+                creator != null && creator.phone != null && !creator.phone.isBlank() ? creator.phone : null
+        );
+    }
+
     @POST
     @RolesAllowed({"ADMIN", "DIVE_DIRECTOR"})
     public Response create(@Valid SlotRequest request) {

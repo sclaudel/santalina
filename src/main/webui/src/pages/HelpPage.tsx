@@ -37,6 +37,7 @@ export function HelpPage() {
           <p>Utilisez les boutons <strong>◀ ▶</strong> pour naviguer d'une période à l'autre, ou cliquez sur un jour dans le mini-calendrier (barre latérale à gauche) pour aller directement à cette date.</p>
           <h4>Ouvrir les détails d'un créneau</h4>
           <p>Cliquez sur un bloc de créneau pour afficher le panneau de détails : horaires, nombre de plongeurs inscrits, directeur de plongée, etc.</p>
+          <p>Sur ordinateur, survolez un créneau pour afficher son infobulle, ou cliquez/appuyez dessus pour ouvrir ses détails. Les utilisateurs connectés ayant le rôle <strong>Administrateur</strong> ou <strong>Directeur de plongée</strong> y voient aussi l'e-mail et le téléphone renseignés dans le profil du créateur. Les coordonnées absentes ne sont pas affichées ; les visiteurs non connectés et les comptes Plongeur n'y ont pas accès.</p>
         </>
       ),
     },
@@ -1170,6 +1171,7 @@ export function HelpPage() {
         { type: 'paragraph', text: 'Utilisez les boutons ◀ ▶ pour naviguer d\'une période à l\'autre, ou cliquez sur un jour dans le mini-calendrier (barre latérale à gauche) pour aller directement à cette date.' },
         { type: 'h4', text: 'Ouvrir les détails d\'un créneau' },
         { type: 'paragraph', text: 'Cliquez sur un bloc de créneau pour afficher le panneau de détails : horaires, nombre de plongeurs inscrits, directeur de plongée, etc.' },
+        { type: 'paragraph', text: 'Sur ordinateur, survolez un créneau pour afficher son infobulle, ou cliquez/appuyez dessus pour ouvrir ses détails. Les utilisateurs connectés ayant le rôle Administrateur ou Directeur de plongée y voient aussi l\'e-mail et le téléphone renseignés dans le profil du créateur. Les coordonnées absentes ne sont pas affichées ; les visiteurs non connectés et les comptes Plongeur n\'y ont pas accès.' },
       ],
     },
     ...(role === 'ADMIN' || role === 'DIVE_DIRECTOR' ? [
