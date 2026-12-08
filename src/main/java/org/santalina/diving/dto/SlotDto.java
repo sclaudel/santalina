@@ -15,6 +15,8 @@ import java.util.List;
 
 public class SlotDto {
 
+    public record CreatorContactResponse(String email, String phone) {}
+
     public record SlotRequest(
             @NotNull LocalDate slotDate,
             @NotNull @JsonFormat(pattern = "HH:mm") LocalTime startTime,

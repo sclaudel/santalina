@@ -117,6 +117,11 @@ export interface DiveSlot {
   hasSafetySheets: boolean;
 }
 
+export interface CreatorContact {
+  email: string | null;
+  phone: string | null;
+}
+
 export interface SlotRequest {
   slotDate: string;
   startTime: string;
